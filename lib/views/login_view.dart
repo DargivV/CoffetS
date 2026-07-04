@@ -99,6 +99,7 @@ class _LoginViewState extends State<LoginView> {
               builder: (context, constraints) {
                 return Form(
                   key: _formKey,
+                  child: AutofillGroup( //agurpamos
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -161,6 +162,7 @@ class _LoginViewState extends State<LoginView> {
                       // ================= CAMPOS DE INPUTS =================
                       TextFormField(
                         controller: _emailController,
+                        autofillHints: const [AutofillHints.email], //pa guardar los login en tu fono
                         keyboardType: TextInputType.emailAddress,
                         style: const TextStyle(fontSize: 14),
                         decoration: InputDecoration(
@@ -179,6 +181,7 @@ class _LoginViewState extends State<LoginView> {
 
                       TextFormField(
                         controller: _passwordController,
+                        autofillHints: const [AutofillHints.password],//guardar en el fono la contra
                         obscureText: _obscureText,
                         style: const TextStyle(fontSize: 14),
                         decoration: InputDecoration(
@@ -269,6 +272,7 @@ class _LoginViewState extends State<LoginView> {
                       ),
                       SizedBox(height: pantallaAlto * 0.02),
                     ],
+                  ),
                   ),
                 );
               },

@@ -34,6 +34,8 @@ class _RegistroViewState extends State<RegistroView> {
   @override
   void initState() {
     super.initState();
+
+    _codigoController.text = (10000 + DateTime.now().millisecond).toString();
     if (widget.vieneDeGoogle) {
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
@@ -84,11 +86,12 @@ class _RegistroViewState extends State<RegistroView> {
   }
 
   // Helper para Inputs estilizados
-  Widget _buildTextField(TextEditingController controller, String label, {bool isPassword = false, TextInputType type = TextInputType.text}) {
+  Widget _buildTextField(TextEditingController controller, String label, {bool isPassword = false, TextInputType type = TextInputType.text, bool enabled = true}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: TextFormField(
         controller: controller,
+        enabled: enabled,
         obscureText: isPassword,
         keyboardType: type,
         validator: (value) => value!.isEmpty ? 'Campo obligatorio' : null,
@@ -97,7 +100,7 @@ class _RegistroViewState extends State<RegistroView> {
           labelStyle: const TextStyle(fontWeight: FontWeight.w600),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: enabled ? Colors.white : Colors.grey[200],
         ),
       ),
     );
@@ -130,7 +133,7 @@ class _RegistroViewState extends State<RegistroView> {
               _buildTextField(_nombreController, "Nombre"),
               _buildTextField(_apellidoController, "Apellido"),
               _buildTextField(_telefonoController, "Teléfono", type: TextInputType.phone),
-              _buildTextField(_codigoController, "Código de Alumno"),
+              _buildTextField(_codigoController, "Código de Alumno", enabled: false), // Agrega el pará
 
               Row(
                 children: [
