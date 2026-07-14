@@ -14,13 +14,14 @@ class CatalogoHomeView extends StatefulWidget {
 
 class _CatalogoHomeViewState extends State<CatalogoHomeView> {
   final String _uid = FirebaseAuth.instance.currentUser?.uid ?? "";
-  String _categoriaSeleccionada = "Desayunos";
+  String _categoriaSeleccionada = "Todos";
 
   // Controlador para el campo de texto de búsqueda
   final TextEditingController _searchController = TextEditingController();
   String _busquedaTexto = "";
 
   final Map<String, IconData> _iconosCategorias = {
+    'Todos': Icons.grid_view_rounded,
     'Desayunos': Icons.breakfast_dining_rounded,
     'Almuerzos': Icons.lunch_dining_rounded,
     'Bebidas': Icons.local_cafe_rounded,
@@ -31,6 +32,7 @@ class _CatalogoHomeViewState extends State<CatalogoHomeView> {
   // Método para buscar el producto globalmente en Firestore y cambiar de sección
   void _buscarYCambiarCategoria(String texto) async {
     if (texto.isEmpty) return;
+    if (_categoriaSeleccionada == 'Todos') return;
 
     // Convertimos a minúsculas para una búsqueda más flexible
     String queryText = texto.toLowerCase();
@@ -237,7 +239,7 @@ class _CatalogoHomeViewState extends State<CatalogoHomeView> {
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: ['Desayunos', 'Almuerzos', 'Bebidas', 'Snacks', 'Promociones'].map((cat) {
+                children: ['Todos','Desayunos', 'Almuerzos', 'Bebidas', 'Snacks', 'Promociones'].map((cat) {
                   bool esSelec = _categoriaSeleccionada == cat;
                   IconData? icono = _iconosCategorias[cat] ?? Icons.fastfood_rounded;
 
@@ -277,7 +279,9 @@ class _CatalogoHomeViewState extends State<CatalogoHomeView> {
             // ================= LISTADO DINÁMICO DE PRODUCTOS (CON FILTRADO PRIMARIO) =================
             Expanded(
               child: StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance
+                stream: _categoriaSeleccionada == 'Todos'
+                    ? FirebaseFirestore.instance.collection('catalogo').snapshots()
+                    : FirebaseFirestore.instance
                     .collection('catalogo')
                     .where('categoria', isEqualTo: _categoriaSeleccionada)
                     .snapshots(),

@@ -27,7 +27,7 @@ class _RegistroViewState extends State<RegistroView> {
 
   // Listas de datos consistentes
   final List<String> _grados = ["1°", "2°", "3°", "4°", "5°"];
-  final List<String> _secciones = ["A", "B", "C", "D"];
+  final List<String> _secciones = ["A", "B", "C", "D","F", "G","H"];
 
   final Color vinoColor = const Color(0xFF5A001C);
 

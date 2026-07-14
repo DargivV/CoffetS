@@ -15,19 +15,57 @@ class _CatalogoHomeAdminViewState extends State<CatalogoHomeAdminView> {
   final CatalogoHomeAdminController _controller = CatalogoHomeAdminController();
   final String _uid = FirebaseAuth.instance.currentUser?.uid ?? "";
 
-  String _categoriaSeleccionada = "Desayunos";
+  String _categoriaSeleccionada = "Todos";
+  final TextEditingController _searchController = TextEditingController();
+  String _busquedaTexto = "";
 
   final Color vinoColor = const Color(0xFF5A001C);
   final Color amarilloColor = const Color(0xFFFFCC00);
   final Color fondoGrisClaro = const Color(0xFFF5F7F9);
 
   final List<String> _categorias = [
+    'Todos',
     'Desayunos',
     'Almuerzos',
     'Bebidas',
     'Snacks',
     'Promociones'
   ];
+ //buscar
+  void _buscarYCambiarCategoria(String texto) async {
+    if (texto.isEmpty) return;
+    if (_categoriaSeleccionada == 'Todos') return;
+
+    String queryText = texto.toLowerCase();
+
+    try {
+      final snapshot = await FirebaseFirestore.instance.collection('catalogo').get();
+
+      for (var doc in snapshot.docs) {
+        var data = doc.data();
+        String nombreProducto = (data['nombre'] ?? '').toString().toLowerCase();
+
+        if (nombreProducto.contains(queryText)) {
+          String categoriaProducto = data['categoria'] ?? '';
+
+          if (_categorias.contains(categoriaProducto) && _categoriaSeleccionada != categoriaProducto) {
+            setState(() {
+              _categoriaSeleccionada = categoriaProducto;
+            });
+            break;
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint("Error en la búsqueda interactiva: $e");
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +74,7 @@ class _CatalogoHomeAdminViewState extends State<CatalogoHomeAdminView> {
       body: SafeArea(
         child: Column(
           children: [
-            // CABESERA DEL TITULO
+            // TITULASO
             Container(
               padding: const EdgeInsets.only(left: 16.0, right: 16.0, top: 12.0, bottom: 20.0),
               decoration: BoxDecoration(
@@ -89,10 +127,43 @@ class _CatalogoHomeAdminViewState extends State<CatalogoHomeAdminView> {
               ),
             ),
 
-            //  CATEGORIAS
+
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (value) {
+                  setState(() {
+                    _busquedaTexto = value;
+                  });
+                  _buscarYCambiarCategoria(value);
+                },
+                decoration: InputDecoration(
+                  hintText: "Buscar producto para gestionar...",
+                  hintStyle: const TextStyle(color: Colors.grey, fontSize: 14),
+                  prefixIcon: Icon(Icons.search_rounded, color: vinoColor),
+                  suffixIcon: _busquedaTexto.isNotEmpty
+                      ? IconButton(
+                    icon: const Icon(Icons.clear_rounded, color: Colors.grey),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() { _busquedaTexto = ""; });
+                    },
+                  )
+                      : null,
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Colors.grey.withOpacity(0.1))),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: vinoColor.withOpacity(0.3))),
+                ),
+              ),
+            ),
+
+            // CATEGORIAS
             Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              height: 62,
+              padding: const EdgeInsets.only(bottom: 12),
+              height: 50,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -124,7 +195,11 @@ class _CatalogoHomeAdminViewState extends State<CatalogoHomeAdminView> {
                       elevation: esSelec ? 1 : 0,
                       onSelected: (bool selected) {
                         if (selected) {
-                          setState(() => _categoriaSeleccionada = cat);
+                          _searchController.clear();
+                          setState(() {
+                            _categoriaSeleccionada = cat;
+                            _busquedaTexto = "";
+                          });
                         }
                       },
                     ),
@@ -133,10 +208,12 @@ class _CatalogoHomeAdminViewState extends State<CatalogoHomeAdminView> {
               ),
             ),
 
-            // ENLSITADO DE PRODUCTOS
+            // ENLISUTAR PRODUCTOS
             Expanded(
               child: StreamBuilder<QuerySnapshot>(
-                stream: _controller.obtenerProductosPorCategoria(_categoriaSeleccionada),
+                stream: _categoriaSeleccionada == 'Todos'
+                    ? FirebaseFirestore.instance.collection('catalogo').snapshots()
+                    : _controller.obtenerProductosPorCategoria(_categoriaSeleccionada),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return Center(child: CircularProgressIndicator(color: vinoColor));
@@ -157,6 +234,23 @@ class _CatalogoHomeAdminViewState extends State<CatalogoHomeAdminView> {
                     );
                   }
 
+                  // Obtenemos los documentos
+                  List<QueryDocumentSnapshot> docs = snapshot.data!.docs;
+
+
+                  if (_busquedaTexto.isNotEmpty) {
+                    docs = docs.toList();
+                    docs.sort((a, b) {
+                      var dataA = a.data() as Map<String, dynamic>;
+                      var dataB = b.data() as Map<String, dynamic>;
+                      bool aCoincide = (dataA['nombre'] ?? '').toString().toLowerCase().contains(_busquedaTexto.toLowerCase());
+                      bool bCoincide = (dataB['nombre'] ?? '').toString().toLowerCase().contains(_busquedaTexto.toLowerCase());
+                      if (aCoincide && !bCoincide) return -1;
+                      if (!aCoincide && bCoincide) return 1;
+                      return 0;
+                    });
+                  }
+
                   return GridView.builder(
                     padding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -165,9 +259,9 @@ class _CatalogoHomeAdminViewState extends State<CatalogoHomeAdminView> {
                       crossAxisSpacing: 14,
                       mainAxisSpacing: 14,
                     ),
-                    itemCount: snapshot.data!.docs.length,
+                    itemCount: docs.length,
                     itemBuilder: (context, index) {
-                      var doc = snapshot.data!.docs[index];
+                      var doc = docs[index];
                       var prod = doc.data() as Map<String, dynamic>;
 
                       String nombre = prod['nombre'] ?? 'Producto';
@@ -237,7 +331,7 @@ class _CatalogoHomeAdminViewState extends State<CatalogoHomeAdminView> {
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
-                                        // Botonn EDITAR
+                                        // Boton EDITAR
                                         GestureDetector(
                                           onTap: () {
                                             Navigator.push(
